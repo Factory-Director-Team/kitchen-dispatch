@@ -5,6 +5,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from .dispatch import Ticket, deliver
+from .ledger import DeliveryLedger
 from .printers import P1Printer, P2Printer
 
 
@@ -28,6 +29,7 @@ def main():
     parser = argparse.ArgumentParser(description="Send a kitchen queue message from stdin")
     parser.add_argument("--model", choices=("P1", "P2"), required=True)
     parser.add_argument("--url", required=True, help="print queue endpoint")
+    parser.add_argument("--ledger", default="kitchen-deliveries.sqlite3", help="delivery database")
     args = parser.parse_args()
     message = json.load(sys.stdin)
     ticket = Ticket(
@@ -38,7 +40,7 @@ def main():
     )
     adapter = {"P1": P1Printer, "P2": P2Printer}[args.model]
     printer = adapter(lambda job: send_job(args.url, job))
-    deliver(ticket, printer)
+    deliver(ticket, printer, ledger=DeliveryLedger(args.ledger))
 
 
 if __name__ == "__main__":

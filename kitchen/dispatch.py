@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from .ledger import DeliveryLedger
+
 
 @dataclass(frozen=True)
 class Ticket:
@@ -15,10 +17,12 @@ class Printer(Protocol):
         ...
 
 
-def deliver(ticket: Ticket, printer: Printer, *, attempts: int = 2) -> bool:
-    """Deliver one queue message. Raise on failure so the worker can requeue it."""
+def deliver(ticket: Ticket, printer: Printer, *, ledger: DeliveryLedger, attempts: int = 2) -> bool:
+    """Return True for a delivery or False for an already completed order."""
     if attempts < 1:
         raise ValueError("attempts must be positive")
+    if ledger.has_order(ticket.order_id):
+        return False
 
     for attempt in range(1, attempts + 1):
         try:
@@ -27,4 +31,5 @@ def deliver(ticket: Ticket, printer: Printer, *, attempts: int = 2) -> bool:
             if attempt == attempts:
                 raise
         else:
+            ledger.record_order(ticket.order_id)
             return True
