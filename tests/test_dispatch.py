@@ -24,14 +24,34 @@ class DispatchTests(unittest.TestCase):
         self.assertTrue(deliver(self.ticket, P2Printer(send)))
         self.assertEqual(send.call_count, 2)
         for request in send.call_args_list:
-            job = request.args[0].copy()
-            self.assertTrue(job.pop("job_key"))
-            self.assertEqual(job, {
+            self.assertEqual(request.args[0], {
                 "ticket_id": "K-14",
+                "job_key": "K-14",
                 "order_id": "O-7",
                 "restaurant_id": "R03",
                 "items": [{"title": "Пепперони"}],
             })
+
+    def test_p2_reuses_key_when_another_worker_redelivers_the_message(self):
+        first_send = Mock(side_effect=TimeoutError())
+        with self.assertRaises(TimeoutError):
+            deliver(self.ticket, P2Printer(first_send), attempts=1)
+
+        reloaded = Ticket("K-14", "O-7", "R03", ("Пепперони",))
+        second_send = Mock()
+        self.assertTrue(deliver(reloaded, P2Printer(second_send)))
+        self.assertEqual(
+            first_send.call_args.args[0]["job_key"],
+            second_send.call_args.args[0]["job_key"],
+        )
+
+    def test_separate_tickets_on_the_same_order_have_different_p2_keys(self):
+        jobs = []
+        printer = P2Printer(jobs.append)
+        addition = Ticket("K-15", "O-7", "R03", ("Пепперони",))
+        deliver(self.ticket, printer)
+        deliver(addition, printer)
+        self.assertEqual([job["job_key"] for job in jobs], ["K-14", "K-15"])
 
     def test_returns_last_timeout_to_queue_worker(self):
         send = Mock(side_effect=TimeoutError())

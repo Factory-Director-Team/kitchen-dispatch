@@ -1,5 +1,4 @@
 from typing import Any, Callable
-from uuid import uuid4
 
 from .dispatch import Ticket
 
@@ -27,7 +26,7 @@ class P2Printer:
     def submit(self, ticket: Ticket) -> None:
         self.send({
             "ticket_id": ticket.ticket_id,
-            "job_key": uuid4().hex,
+            "job_key": ticket.ticket_id,
             "order_id": ticket.order_id,
             "restaurant_id": ticket.restaurant_id,
             "items": [{"title": item} for item in ticket.items],
