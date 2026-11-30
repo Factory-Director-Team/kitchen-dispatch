@@ -24,7 +24,9 @@ class DispatchTests(unittest.TestCase):
         self.assertTrue(deliver(self.ticket, P2Printer(send)))
         self.assertEqual(send.call_count, 2)
         for request in send.call_args_list:
-            self.assertEqual(request.args[0], {
+            job = request.args[0].copy()
+            self.assertTrue(job.pop("job_key"))
+            self.assertEqual(job, {
                 "ticket_id": "K-14",
                 "order_id": "O-7",
                 "restaurant_id": "R03",

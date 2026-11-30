@@ -4,6 +4,8 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class Ticket:
+    """One kitchen slip. The queue keeps its unique ticket_id across redeliveries."""
+
     ticket_id: str
     order_id: str
     restaurant_id: str
